@@ -42,22 +42,23 @@ public class Movement : MonoBehaviour
     }
     void FixedUpdate()
     {
-        foreach (Transform i in wheels)
+        foreach (Transform applicableTire in wheels)
         {
             RaycastHit hit;
-            if (Physics.Raycast(i.position, -i.up, out hit, 
+            if (Physics.Raycast(applicableTire.position, -applicableTire.up, out hit, 
                     carData.rideHeight + carData.wheelRadius, carData.groundMask))
             {
-                TireSpringForce(i, hit);
-                TireGripForce(i);
+                TireSpringForce(applicableTire, hit);
+                TireGripForce(applicableTire);
                 if(forwardInput > 0)
                 {
-                    accelerate(i);
+                    accelerate(applicableTire, hit);
                 }
                 if (forwardInput < 0)
                 {    
-                    braking(i);
+                    braking(applicableTire);
                 }
+                celeration(applicableTire, hit);
             }
         }
         rb.AddForceAtPosition(carData.gravity*rb.mass*Vector3.down, centerOfMass.position);
@@ -94,13 +95,15 @@ public class Movement : MonoBehaviour
         rb.AddForceAtPosition(rb.mass/wheels.Count*Acceleration*tireGripDirection, applicableTire.position);
     }
 
-    void accelerate(Transform applicableTire)
+    void accelerate(Transform applicableTire, RaycastHit hit)
     {
+        getGroundInformation(hit, out float forcesScale, out float speedScale);
+
         Vector3 accelerationdirection = applicableTire.forward;
         float currentCarSpeed = Vector3.Dot(transform.forward, rb.linearVelocity);
         float normalizedCarSpeed = Mathf.Clamp01(Mathf.Abs(currentCarSpeed)/carData.gears[currentGear].topSpeed);
-        float availeableTorque = carData.gears[currentGear].acceleration.Evaluate(normalizedCarSpeed)*carData.gears[currentGear].scale*forwardInput;
-        if (currentCarSpeed < carData.gears[currentGear].topSpeed)
+        float availeableTorque = carData.gears[currentGear].acceleration.Evaluate(normalizedCarSpeed)*carData.gears[currentGear].scale*forwardInput*forcesScale;
+        if (currentCarSpeed < carData.gears[currentGear].topSpeed*speedScale)
         {
             rb.AddForceAtPosition(availeableTorque*(rb.mass/wheels.Count)*accelerationdirection, applicableTire.position);
         }
@@ -117,5 +120,24 @@ public class Movement : MonoBehaviour
         float DesiredVelocityChange = effectiveVelocity*brakeFactor*forwardInput;
         float Acceleration = DesiredVelocityChange/Time.fixedDeltaTime;
         rb.AddForceAtPosition(rb.mass/wheels.Count*Acceleration*tireBrakeDirection, applicableTire.position);
+    }
+    void celeration(Transform applicableTire, RaycastHit hit)
+    {
+        getGroundInformation(hit, out float _, out float speedScale);
+        float currentCarSpeed = rb.linearVelocity.magnitude;
+        if (currentCarSpeed > carData.gears[currentGear].topSpeed * speedScale)
+        {
+            rb.AddForceAtPosition(-rb.linearVelocity.normalized*(rb.mass/wheels.Count)*Mathf.Abs(currentCarSpeed - carData.gears[currentGear].topSpeed * speedScale), applicableTire.position, ForceMode.VelocityChange);
+        }
+    }
+    void getGroundInformation(RaycastHit hit, out float forcesScale, out float speedScale)
+    {
+        forcesScale = 1f;
+        speedScale = 1f;
+        if (hit.collider.gameObject.TryGetComponent<GroundType>(out GroundType ground))
+        {
+            forcesScale = ground.ForcesScale;
+            speedScale = ground.SpeedScale;
+        }
     }
 }

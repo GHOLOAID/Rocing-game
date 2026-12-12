@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Unity.AppUI.Core;
 using UnityEngine;
 using UnityEngine.Splines;
 
@@ -131,7 +132,9 @@ public class roadGeneration : MonoBehaviour
                 curvePoints.Add(a);
                 b = j < intersectionEdges.Count ? intersectionEdges[j].right : intersectionEdges[0].right;
                 mid = Vector3.Lerp(a, b, 0.5f);
-                c = Vector3.Lerp(mid, center, 0.3f);
+                Vector3 dir = center - mid;
+                mid = mid-dir;
+                c = Vector3.Lerp(mid, center, intersections[i].curves[j-1]);
                 curve = new BezierCurve(a, c, b);
 
                 for (float t = step; t < 1f - (step * 0.5f); t += step)
