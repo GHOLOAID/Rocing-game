@@ -32,7 +32,6 @@ public class Movement : MonoBehaviour
             currentSteeringAngle += steeringInput * carData.powerSteering * Time.deltaTime;
         }
         currentSteeringAngle = Mathf.Clamp(currentSteeringAngle, carData.minSteeringAngle, carData.maxSteeringAngle);
-        Debug.Log(steeringInput);
         foreach (Transform i in frontWheels)
         {
             i.localRotation = Quaternion.Euler(0, currentSteeringAngle, 0);
@@ -70,14 +69,16 @@ public class Movement : MonoBehaviour
         float springLength = carData.rideHeight - (hit.distance - carData.wheelRadius);
         float velocityraptor = Vector3.Dot(springDir, tireVelocity);
         float appliedForce = springLength*carData.springStrength - velocityraptor*carData.damper;
-        rb.AddForceAtPosition(rb.mass/wheels.Count*appliedForce*springDir, applicableTire.position);
+        if (appliedForce != 0)
+            rb.AddForceAtPosition(rb.mass/wheels.Count*appliedForce*springDir, applicableTire.position);
     }
     void TireGripForce(Transform applicableTire)
     {
         Vector3 tireGripDirection = applicableTire.right;
         Vector3 tireVelocity = rb.GetPointVelocity(applicableTire.position);
         float effectiveVelocity = Vector3.Dot(tireGripDirection, tireVelocity);
-
+        if (tireVelocity.sqrMagnitude < 0.00001f)
+            return;
         // grip factor calculation
         float effectiveVelocityPercentage = effectiveVelocity/tireVelocity.magnitude;
         float GripFactor;
@@ -114,6 +115,8 @@ public class Movement : MonoBehaviour
         Vector3 tireVelocity = rb.GetPointVelocity(applicableTire.position);
         float effectiveVelocity = Vector3.Dot(tireBrakeDirection, tireVelocity);
 
+        if (tireVelocity.sqrMagnitude < 0.00001f)
+            return;
         float effectiveVelocityPercentage = effectiveVelocity/tireVelocity.magnitude;
         float brakeFactor = carData.braking.Evaluate(effectiveVelocityPercentage);
 
